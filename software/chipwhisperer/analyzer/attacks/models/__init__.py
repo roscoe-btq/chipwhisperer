@@ -3,10 +3,6 @@ from chipwhisperer.analyzer.attacks.models.AES128_8bit import AES128_8bit
 from chipwhisperer.analyzer.attacks.models.AES128_8bit import AES128_ttable
 from chipwhisperer.analyzer.attacks.models.AES128_8bit import AES128_ttable_dec
 from chipwhisperer.analyzer.attacks.models.AES128_8bit import AES128_prev
-from chipwhisperer.analyzer.attacks.models.AES192_8bit import AES192_8bit
-from chipwhisperer.analyzer.attacks.models.AES192_8bit import AES192_ttable
-from chipwhisperer.analyzer.attacks.models.AES192_8bit import AES192_ttable_dec
-from chipwhisperer.analyzer.attacks.models.AES192_8bit import AES192_prev
 import textwrap
 from chipwhisperer.analyzer.attacks.models.AES128_8bit import AESLeakageHelper
 
@@ -20,10 +16,6 @@ class EightBitAES128LeakageModels:
     :data:`leakage_models <chipwhisperer.analyzer.leakage_models>` is an instance of
     this class.
     """
-    _model_cls = AES128_8bit
-    _ttable_cls = AES128_ttable
-    _ttable_dec_cls = AES128_ttable_dec
-    _prev_model_cls = AES128_prev
 
     def new_model(self, model):
         """Makes a new leakage model for use with analyzer
@@ -55,112 +47,107 @@ class EightBitAES128LeakageModels:
             Leakage model made from model
 
         """
-        return self._model_cls(model)
-
-    @property
-    def aes192(self):
-        """AES-192 versions of the standard 8-bit AES leakage models."""
-        return EightBitAES192LeakageModels()
+        return AES128_8bit(model)
 
     @property
     def t_table(self):
         """Hamming weight of t-table"""
-        return self._ttable_cls(aes128_leakage.PtKey_XOR)
+        return AES128_ttable(aes128_leakage.PtKey_XOR)
 
     @property
     def t_table_dec(self):
         """Hamming weight of inverse t-table"""
-        return self._ttable_dec_cls(aes128_leakage.PtKey_XOR)
+        return AES128_ttable_dec(aes128_leakage.PtKey_XOR)
 
     @property
     def plaintext_key_xor(self):
         """Hamming weight of 1st round key mix (pt ^ key)"""
-        return self._model_cls(aes128_leakage.PtKey_XOR)
+        return AES128_8bit(aes128_leakage.PtKey_XOR)
 
     @property
     def sbox_output(self):
         """Hamming weight of 1st round SBox output"""
-        return self._model_cls(aes128_leakage.SBox_output)
+        return AES128_8bit(aes128_leakage.SBox_output)
 
     @property
     def inverse_sbox_output(self):
         """Hamming weight of 1st round InvSBox (for decryption)"""
-        return self._model_cls(aes128_leakage.InvSBox_output)
+        return AES128_8bit(aes128_leakage.InvSBox_output)
 
     @property
     def last_round_state(self):
         """Hamming weight of 9th round state (InvSBox output)"""
-        return self._model_cls(aes128_leakage.LastroundHW)
+        return AES128_8bit(aes128_leakage.LastroundHW)
 
     @property
     def after_key_mix(self):
         """Hamming weight of 1st round key mix (pt ^ key)"""
-        return self._model_cls(aes128_leakage.AfterKeyMixin)
+        return AES128_8bit(aes128_leakage.AfterKeyMixin)
 
     @property
     def mix_columns_output(self):
         """Hamming weight of 1st round mix columns"""
-        return self._model_cls(aes128_leakage.Mixcolumns_output)
+        return AES128_8bit(aes128_leakage.Mixcolumns_output)
 
     @property
     def inverse_sbox_output_alt(self):
         "ISbox output with correct key scheduling so it's highlighted in the jupyter callback"
-        return self._model_cls(aes128_leakage.InvSBox_output_alt)
+        return AES128_8bit(aes128_leakage.InvSBox_output_alt)
 
     @property
     def shift_rows_output(self):
         """Hamming weight of shift rows output"""
-        return self._model_cls(aes128_leakage.ShiftColumns_output)
+        return AES128_8bit(aes128_leakage.ShiftColumns_output)
 
     @property
     def last_round_state_diff(self):
         """Hamming distance between rounds 9 and 10"""
-        return self._model_cls(aes128_leakage.LastroundStateDiff)
+        return AES128_8bit(aes128_leakage.LastroundStateDiff)
 
     @property
     def pipeline_diff(self):
         """Hamming distance between previous round 9 and current round 9 (for successive encryptions)"""
-        return self._prev_model_cls(aes128_leakage.PipelineDiff)
+        return AES128_prev(aes128_leakage.PipelineDiff)
 
     @property
     def half_pipeline_diff(self):
         """Hamming distance between previous round 10 and current round 9 (for successive encryptions)"""
-        return self._prev_model_cls(aes128_leakage.HalfPipelineDiff)
+        return AES128_prev(aes128_leakage.HalfPipelineDiff)
 
     @property
     def last_round_state_diff_alternate(self):
         """Hamming distance between rounds 9 and 10 (alternate calculation)"""
-        return self._model_cls(aes128_leakage.LastroundStateDiffAlternate)
+        return AES128_8bit(aes128_leakage.LastroundStateDiffAlternate)
 
     @property
     def sbox_in_out_diff(self):
         """Hamming distance between SBox input and output."""
-        return self._model_cls(aes128_leakage.SBoxInOutDiff)
+        return AES128_8bit(aes128_leakage.SBoxInOutDiff)
 
     @property
     def sbox_input_successive(self):
         """Hamming distance between 2 AES sbox inputs"""
-        return self._model_cls(aes128_leakage.SBoxInputSuccessive)
+        return AES128_8bit(aes128_leakage.SBoxInputSuccessive)
 
     @property
     def sbox_output_successive(self):
         """Hamming distance between 2 AES sbox outputs"""
-        return self._model_cls(aes128_leakage.SBoxOutputSuccessive)
+        return AES128_8bit(aes128_leakage.SBoxOutputSuccessive)
 
     @property
     def round_1_2_state_diff_text(self):
         """Hamming distance between AES input and mix columns output"""
-        return self._model_cls(aes128_leakage.Round1Round2StateDiff_Text)
+        return AES128_8bit(aes128_leakage.Round1Round2StateDiff_Text)
 
     @property
     def round_1_2_state_diff_key_mix(self):
         """Hamming distance between initial key mix and round 1 key mix"""
-        return self._model_cls(aes128_leakage.Round1Round2StateDiff_KeyMix)
+        return AES128_8bit(aes128_leakage.Round1Round2StateDiff_KeyMix)
 
     @property
     def round_1_2_state_diff_sbox(self):
         """Hamming distance between round 1 and round 2 sbox output"""
-        return self._model_cls(aes128_leakage.Round1Round2StateDiff_SBox)
+        return AES128_8bit(aes128_leakage.Round1Round2StateDiff_SBox)
 
     def __str__(self):
         """Structured glossary of all the different leakage models.
@@ -204,16 +191,3 @@ class EightBitAES128LeakageModels:
                 items.append(':\n'.join([model, indented_doc_string]))
 
         return '\n\n'.join(items)
-
-
-class EightBitAES192LeakageModels(EightBitAES128LeakageModels):
-    """Contains the available leakage models for 8 bit AES192."""
-    _model_cls = AES192_8bit
-    _ttable_cls = AES192_ttable
-    _ttable_dec_cls = AES192_ttable_dec
-    _prev_model_cls = AES192_prev
-
-    @property
-    def aes192(self):
-        """AES-192 versions of the standard 8-bit AES leakage models."""
-        return self

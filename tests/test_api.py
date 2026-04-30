@@ -11,9 +11,17 @@ cw_dir = os.path.realpath('%s/../software' % script_dir)
 sys.path.insert(1, cw_dir)
 
 from chipwhisperer.common.api.ProjectFormat import ensure_cwp_extension
+from chipwhisperer.common.utils.aes_cipher import AESCipher
 import chipwhisperer as cw
 import chipwhisperer.common.utils.util as util
 import chipwhisperer.analyzer as cwa
+from chipwhisperer.analyzer.attacks.models.AES192_8bit import (
+    AES192_8bit,
+    AES192_prev,
+    AES192_ttable,
+    AES192_ttable_dec,
+)
+from chipwhisperer.analyzer.attacks.models.AES128_8bit import LastroundStateDiff
 
 
 def create_random_traces(num, wave_length):
@@ -389,6 +397,61 @@ class TestUtils(unittest.TestCase):
         _ENUM_STR_LIST,
         _ENUM_EXTRA_DICT
     )
+
+    def test_aes_key_schedule_fips197_vectors(self):
+        # Source: NIST FIPS 197-upd1, Appendix C.
+        # https://doi.org/10.6028/NIST.FIPS.197-upd1
+        vectors = [
+            (
+                10,
+                "000102030405060708090a0b0c0d0e0f",
+                "00112233445566778899aabbccddeeff",
+                "69c4e0d86a7b0430d8cdb78070b4c55a",
+            ),
+            (
+                12,
+                "000102030405060708090a0b0c0d0e0f1011121314151617",
+                "00112233445566778899aabbccddeeff",
+                "dda97ca4864cdfe06eaf70a0ec0d7191",
+            ),
+            (
+                14,
+                "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+                "00112233445566778899aabbccddeeff",
+                "8ea2b7ca516745bfeafc49904b496089",
+            ),
+        ]
+
+        for rounds, key_hex, plaintext_hex, ciphertext_hex in vectors:
+            key = list(bytes.fromhex(key_hex))
+            expanded_key = []
+
+            for round_num in range(rounds + 1):
+                expanded_key.extend(cwa.aes_funcs.key_schedule_rounds(key, 0, round_num))
+
+            result = AESCipher(expanded_key).cipher_block(list(bytes.fromhex(plaintext_hex)))
+            self.assertEqual(list(bytes.fromhex(ciphertext_hex)), result)
+
+    def test_aes192_last_round_key_fips197_vector(self):
+        # Source: NIST FIPS 197-upd1, Appendix C.2, round[12].k_sch for AES-192.
+        # https://doi.org/10.6028/NIST.FIPS.197-upd1
+        key = list(bytes.fromhex("000102030405060708090a0b0c0d0e0f1011121314151617"))
+        expected_round_key = list(bytes.fromhex("a4970a331a78dc09c418c271e3a41d5d"))
+        model = AES192_8bit(LastroundStateDiff)
+
+        self.assertEqual(12, model.getNumRoundKeys())
+        self.assertEqual(expected_round_key, model.process_known_key(key))
+
+    def test_aes192_leakage_model_catalog(self):
+        aes192 = cwa.leakage_models.aes192
+
+        self.assertIsInstance(aes192.sbox_output, AES192_8bit)
+        self.assertIsInstance(aes192.pipeline_diff, AES192_prev)
+        self.assertIsInstance(aes192.t_table, AES192_ttable)
+        self.assertIsInstance(aes192.t_table_dec, AES192_ttable_dec)
+        self.assertIsInstance(aes192.new_model(LastroundStateDiff), AES192_8bit)
+        self.assertEqual(12, aes192.sbox_output.getNumRoundKeys())
+        self.assertEqual(10, cwa.leakage_models.sbox_output.getNumRoundKeys())
 
     _TEST_BFIELD = util.BitField(3, 2)
 

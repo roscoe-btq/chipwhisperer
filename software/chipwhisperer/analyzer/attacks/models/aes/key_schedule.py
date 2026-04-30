@@ -140,11 +140,9 @@ def xor(l1, l2):
     return [l1[i] ^ l2[i] for i in range(0, len(l1))]
 
 
-def _key_schedule_word_core(inp, word_index, key_words):
-    if word_index % key_words == 0:
-        return g_func(inp, rcon[word_index // key_words])
-    if key_words > 6 and word_index % key_words == 4:
-        return h_func(inp)
+def _aes192_key_schedule_word_core(inp, word_index):
+    if word_index % 6 == 0:
+        return g_func(inp, rcon[word_index // 6])
     return inp
 
 
@@ -161,31 +159,18 @@ def _expand_192_round_key(input_key, input_round, desired_round):
     # Move a 6-word AES-192 key schedule window until it covers the target round.
     while desired_start_word < start_word:
         word_index = start_word + 5
-        prev_word = xor(words[-1], _key_schedule_word_core(words[-2], word_index, 6))
+        prev_word = xor(words[-1], _aes192_key_schedule_word_core(words[-2], word_index))
         words = [prev_word] + words[:-1]
         start_word -= 1
 
     while desired_end_word > start_word + 5:
         word_index = start_word + 6
-        next_word = xor(words[0], _key_schedule_word_core(words[-1], word_index, 6))
+        next_word = xor(words[0], _aes192_key_schedule_word_core(words[-1], word_index))
         words = words[1:] + [next_word]
         start_word += 1
 
     offset = desired_start_word - start_word
     return sum(words[offset:offset+4], [])
-
-
-def aes_rounds(input_key):
-    key_rounds = {
-        16: 10,
-        24: 12,
-        32: 14,
-    }
-
-    try:
-        return key_rounds[len(input_key)]
-    except KeyError:
-        raise ValueError("Invalid keylength: %d" % len(input_key))
 
 
 def key_schedule_rounds(input_key, input_round, desired_round):
