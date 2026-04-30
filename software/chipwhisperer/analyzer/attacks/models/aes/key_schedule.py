@@ -29,7 +29,7 @@
 # This file performs forward AND backwards key scheduling. Can work from arbitrary
 # key locations (i.e. first to last, last to first, etc.)
 #
-# Currently only support AES-128 and AES-256
+# Currently supports AES-128, AES-192, and AES-256
 #
 from chipwhisperer.common.utils.util import camel_case_deprecated
 
@@ -140,6 +140,54 @@ def xor(l1, l2):
     return [l1[i] ^ l2[i] for i in range(0, len(l1))]
 
 
+def _key_schedule_word_core(inp, word_index, key_words):
+    if word_index % key_words == 0:
+        return g_func(inp, rcon[word_index // key_words])
+    if key_words > 6 and word_index % key_words == 4:
+        return h_func(inp)
+    return inp
+
+
+def _expand_192_round_key(input_key, input_round, desired_round):
+    start_word = input_round * 4
+    desired_start_word = desired_round * 4
+    desired_end_word = desired_start_word + 3
+
+    if start_word < 0 or desired_start_word < 0:
+        raise ValueError("Invalid round")
+
+    words = [list(input_key[i:i+4]) for i in range(0, len(input_key), 4)]
+
+    # Move a 6-word AES-192 key schedule window until it covers the target round.
+    while desired_start_word < start_word:
+        word_index = start_word + 5
+        prev_word = xor(words[-1], _key_schedule_word_core(words[-2], word_index, 6))
+        words = [prev_word] + words[:-1]
+        start_word -= 1
+
+    while desired_end_word > start_word + 5:
+        word_index = start_word + 6
+        next_word = xor(words[0], _key_schedule_word_core(words[-1], word_index, 6))
+        words = words[1:] + [next_word]
+        start_word += 1
+
+    offset = desired_start_word - start_word
+    return sum(words[offset:offset+4], [])
+
+
+def aes_rounds(input_key):
+    key_rounds = {
+        16: 10,
+        24: 12,
+        32: 14,
+    }
+
+    try:
+        return key_rounds[len(input_key)]
+    except KeyError:
+        raise ValueError("Invalid keylength: %d" % len(input_key))
+
+
 def key_schedule_rounds(input_key, input_round, desired_round):
     """Use key schedule to determine key for different round.
 
@@ -147,7 +195,7 @@ def key_schedule_rounds(input_key, input_round, desired_round):
     indicates round that bytes 0...15 are from.
 
     Args:
-        input_key (list): List of bytes of starting key, 16/32 bytes
+        input_key (list): List of bytes of starting key, 16/24/32 bytes
         input_round (int): Starting round number (i.e. 0 = first)
         desired_round (int): Desired round number (i.e. 10 = last for 16-byte)
 
@@ -159,6 +207,8 @@ def key_schedule_rounds(input_key, input_round, desired_round):
     n = len(input_key)
     if n == 16:
         pass
+    elif n == 24:
+        return _expand_192_round_key(input_key, input_round, desired_round)
     elif n == 32:
         desiredfull = desired_round
         desired_round = int(desired_round / 2)

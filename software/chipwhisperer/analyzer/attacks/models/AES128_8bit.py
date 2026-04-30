@@ -31,9 +31,14 @@ from chipwhisperer.analyzer.attacks.models.aes.funcs import sbox, inv_sbox, subb
 from chipwhisperer.common.utils.aes_tables import t_table_hw, t_table_hw_dec
 
 from .base import ModelsBase
-from chipwhisperer.analyzer.attacks.models.aes.key_schedule import key_schedule_rounds
+from chipwhisperer.analyzer.attacks.models.aes.key_schedule import aes_rounds, key_schedule_rounds
 from chipwhisperer.common.utils.util import camel_case_deprecated
 from typing import Optional
+
+
+def _last_round_key(inpkey):
+    return key_schedule_rounds(inpkey, 0, aes_rounds(inpkey))
+
 
 class AESLeakageHelper(object):
 
@@ -113,6 +118,8 @@ class PtKey_XOR(AESLeakageHelper):
     def leakage(self, pt, ct, key, bnum):
         return pt[bnum] ^ key[bnum]
 
+AfterKeyMixin = PtKey_XOR
+
 class SBox_output(AESLeakageHelper):
     name = 'HW: AES SBox Output, First Round (Enc)'
     c_model_enum_value = 1
@@ -135,7 +142,7 @@ class InvSBox_output_alt(AESLeakageHelper):
         return self.inv_sbox(pt[bnum] ^ key[bnum])
 
     def process_known_key(self, inpkey):
-        k = key_schedule_rounds(inpkey, 0, 10)
+        k = _last_round_key(inpkey)
         return k
 
 class LastroundHW(AESLeakageHelper):
@@ -148,7 +155,7 @@ class LastroundHW(AESLeakageHelper):
         return st9
 
     def process_known_key(self, inpkey):
-        return key_schedule_rounds(inpkey, 0, 10)
+        return _last_round_key(inpkey)
 
 class LastroundStateDiff(AESLeakageHelper):
     name = 'HD: AES Last-Round State'
@@ -162,7 +169,7 @@ class LastroundStateDiff(AESLeakageHelper):
         return (st9 ^ st10)
 
     def process_known_key(self, inpkey):
-        return key_schedule_rounds(inpkey, 0, 10)
+        return _last_round_key(inpkey)
 
 class PipelineDiff(AESLeakageHelper):
     name = 'HD: AES round 9 between previous and current encryptions'
@@ -172,7 +179,7 @@ class PipelineDiff(AESLeakageHelper):
         return curr ^ prev
 
     def process_known_key(self, inpkey):
-        return key_schedule_rounds(inpkey, 0, 10)
+        return _last_round_key(inpkey)
 
 class HalfPipelineDiff(AESLeakageHelper):
     name = 'HD: AES previous round 10 and current round 9'
@@ -182,7 +189,7 @@ class HalfPipelineDiff(AESLeakageHelper):
         return curr ^ prev
 
     def process_known_key(self, inpkey):
-        return key_schedule_rounds(inpkey, 0, 10)
+        return _last_round_key(inpkey)
 
 class LastroundStateDiffAlternate(AESLeakageHelper):
     name = 'HD: AES Last-Round State Alternate'
@@ -193,7 +200,7 @@ class LastroundStateDiffAlternate(AESLeakageHelper):
         return (st9 ^ st10)
 
     def process_known_key(self, inpkey):
-        k = key_schedule_rounds(inpkey, 0, 10)
+        k = _last_round_key(inpkey)
         k = self.shiftrows(k)
         return k
 
@@ -377,6 +384,7 @@ class AES128_8bit(ModelsBase):
         #Return HW of guess
         return self.HW[intermediate_value]
 
+
     def key_schedule_rounds(self, inputkey, inputround, desiredround):
         """Changes the round of inputkey from inputround to desiredround
 
@@ -510,4 +518,3 @@ class AES128_prev(AES128_8bit):
 
         #Return HW of guess
         return self.HW[intermediate_value]
-

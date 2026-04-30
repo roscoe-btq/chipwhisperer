@@ -4,7 +4,10 @@ from chipwhisperer.analyzer import preprocessing
 from chipwhisperer.common.utils.util import camel_case_deprecated
 from chipwhisperer.common.api.ProjectFormat import Project
 from chipwhisperer.analyzer.utils import aes_funcs as aes_funcs
-from chipwhisperer.analyzer.attacks.models import EightBitAES128LeakageModels
+from chipwhisperer.analyzer.attacks.models import (
+    EightBitAES128LeakageModels,
+    EightBitAES192LeakageModels,
+)
 from chipwhisperer.analyzer.attacks.models.AES128_8bit import AESLeakageHelper
 
 
@@ -111,7 +114,5 @@ getJupyterCallback = camel_case_deprecated(get_jupyter_callback)
 def reset_iteration():
     global current_trace_iteration
     current_trace_iteration = 0
-
-
 
 
